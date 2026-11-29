@@ -1,3 +1,16 @@
---extra-index-url https://download.pytorch.org/whl/cu124
-torch==2.6.0+cu124
-torchvision==0.21.0+cu124
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch==2.10.0+cu128
+torchvision==0.25.0+cu128
+
+# SAM 3 declares its core dependencies in the pinned submodule.
+./third_party/sam3
+
+# Additional imports used by the video inference pipeline.
+einops
+# OpenCV 4.12 and later require NumPy 2 on Python 3.12, while SAM 3 requires NumPy <2.
+opencv-python-headless<4.12
+psutil
+scikit-image
+scipy
+# The pinned SAM 3 model builder imports pkg_resources.
+setuptools<81
