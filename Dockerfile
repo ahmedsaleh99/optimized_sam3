@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM nvidia/cuda:12.4.1-devel-ubuntu22.04
+FROM nvidia/cuda:12.8.1-devel-ubuntu22.04
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV LANG=C.UTF-8 LC_ALL=C.UTF-8
@@ -33,9 +33,11 @@ RUN curl -fsSL "https://github.com/conda-forge/miniforge/releases/latest/downloa
     && conda init bash
 
 # Conda provides Python; pip installs project dependencies.
-RUN conda install --yes --name base python=3.10 pip \
+RUN conda install --yes --name base python=3.12 pip \
     && conda clean --all --yes
 
+# Install the pinned SAM 3 checkout before the host workspace is mounted.
+COPY --chown=dev:dev third_party/sam3/ ./third_party/sam3/
 COPY requirements.txt ./
 RUN --mount=type=cache,target=/home/dev/.cache/pip,uid=1000,gid=1000 \
     python -m pip install -r requirements.txt
@@ -44,7 +46,8 @@ COPY requirements-dev.txt ./
 RUN --mount=type=cache,target=/home/dev/.cache/pip,uid=1000,gid=1000 \
     python -m pip install -r requirements-dev.txt
 
-RUN python -c "import torch, torchvision; assert torch.version.cuda == '12.4'"
+RUN python -m pip check \
+    && python -c "import cv2; import torch; from sam3.model_builder import build_sam3_video_predictor; assert torch.version.cuda == '12.8'"
 
 COPY .devcontainer/bashrc /etc/dldevtemplate-bashrc
 RUN printf '\nsource /etc/dldevtemplate-bashrc\n' >> /home/dev/.bashrc
